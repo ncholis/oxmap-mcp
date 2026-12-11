@@ -6,6 +6,7 @@ pub mod budget;
 pub mod graph;
 pub mod language;
 pub mod parser;
+mod sfc;
 pub mod skeleton;
 pub mod walker;
 

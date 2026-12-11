@@ -265,7 +265,7 @@ pub fn tool_definitions() -> Value {
             "inputSchema": {
                 "type": "object",
                 "properties": {
-                    "file_path": { "type": "string", "description": "Path to a .rs, .ts, .tsx, .js, .jsx, .py or .go file." }
+                    "file_path": { "type": "string", "description": "Path to a .rs, .ts, .tsx, .js, .jsx, .py, .go, .php, .svelte or .vue file." }
                 },
                 "required": ["file_path"],
                 "additionalProperties": false
@@ -290,7 +290,7 @@ pub fn tool_definitions() -> Value {
         {
             "name": "find_references",
             "title": "Find references",
-            "description": "Every identifier with this name across the repository, from the syntax tree (comments and strings are ignored). Each hit is marked def or ref, with file:line:column and the source line.",
+            "description": "Every identifier with this name across the repository, from the syntax tree (comments and strings are ignored). In .svelte and .vue files only <script> blocks are searched, so check the markup before treating a symbol as unused. Each hit is marked def or ref, with file:line:column and the source line.",
             "inputSchema": {
                 "type": "object",
                 "properties": {

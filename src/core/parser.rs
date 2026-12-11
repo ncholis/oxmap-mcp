@@ -1,5 +1,6 @@
 //! AST extraction: symbol definitions and identifier sites.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -10,6 +11,7 @@ use tree_sitter::{Node, Parser};
 
 use super::CoreError;
 use super::language::Lang;
+use super::sfc;
 
 /// What a definition is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
@@ -25,6 +27,8 @@ pub enum SymbolKind {
     Type,
     Module,
     Const,
+    /// A Svelte or Vue file, named after the file.
+    Component,
 }
 
 impl SymbolKind {
@@ -35,7 +39,7 @@ impl SymbolKind {
     fn is_container(self) -> bool {
         matches!(
             self,
-            Self::Struct | Self::Class | Self::Trait | Self::Interface | Self::Module
+            Self::Struct | Self::Class | Self::Trait | Self::Interface | Self::Module | Self::Enum
         )
     }
 }
@@ -137,21 +141,36 @@ fn parse_with(
     lang: Lang,
     source: String,
 ) -> Result<ParsedFile, CoreError> {
+    // Components are parsed with everything but their scripts blanked out.
+    let component = matches!(lang, Lang::Svelte | Lang::Vue);
+    let (code, syntax) = if component {
+        let scripts = sfc::scripts(&source);
+        (
+            Cow::Owned(sfc::mask(&source, &scripts.ranges)),
+            scripts.lang,
+        )
+    } else {
+        (Cow::Borrowed(source.as_str()), lang)
+    };
     parser
-        .set_language(&lang.grammar())
+        .set_language(&syntax.grammar())
         .map_err(|_| CoreError::Parse(path.clone()))?;
     let tree = parser
-        .parse(&source, None)
+        .parse(code.as_ref(), None)
         .ok_or_else(|| CoreError::Parse(path.clone()))?;
     let mut ex = Extractor {
-        src: source.as_bytes(),
-        lang,
+        src: code.as_bytes(),
+        lang: syntax,
         symbols: Vec::new(),
         name_sites: HashSet::new(),
     };
     ex.visit(tree.root_node(), None);
-    let idents = collect_idents(tree.root_node(), source.as_bytes(), lang, &ex.name_sites);
-    let symbols = ex.symbols;
+    let idents = collect_idents(tree.root_node(), code.as_bytes(), syntax, &ex.name_sites);
+    let mut symbols = ex.symbols;
+    if component && let Some(name) = sfc::component_name(&path) {
+        symbols.insert(0, component_symbol(name, &source));
+    }
+    drop(code);
     Ok(ParsedFile {
         path,
         lang,
@@ -159,6 +178,22 @@ fn parse_with(
         symbols,
         idents,
     })
+}
+
+/// Gives importers of a component something to reference.
+fn component_symbol(name: String, source: &str) -> Symbol {
+    Symbol {
+        signature: format!("component {name}"),
+        name,
+        parent: None,
+        kind: SymbolKind::Component,
+        start_line: 1,
+        line: 1,
+        end_line: source.lines().count().max(1),
+        start_byte: 0,
+        end_byte: source.len(),
+        body: None,
+    }
 }
 
 /// In-memory parse cache keyed by path and modification time.
@@ -331,6 +366,8 @@ impl Extractor<'_> {
                     }
                 }
             }
+            // Cases and properties are not listed as symbols.
+            (Lang::Php, "enum_case" | "property_declaration") => {}
             _ => match self.kind_of(kind) {
                 Some(k) => self.define(node, range, parent, k),
                 None => self.visit(node, parent),
@@ -349,6 +386,12 @@ impl Extractor<'_> {
             (Lang::Rust, "mod_item") => Module,
             (Lang::Rust, "const_item" | "static_item") => Const,
             (Lang::Rust, "macro_definition") => Function,
+            (Lang::Php, "function_definition") => Function,
+            (Lang::Php, "method_declaration") => Method,
+            (Lang::Php, "class_declaration") => Class,
+            (Lang::Php, "interface_declaration") => Interface,
+            (Lang::Php, "trait_declaration") => Trait,
+            (Lang::Php, "enum_declaration") => Enum,
             (Lang::Python, "function_definition") => Function,
             (Lang::Python, "class_definition") => Class,
             (Lang::Go, "function_declaration") => Function,
@@ -453,7 +496,10 @@ impl Extractor<'_> {
             if has_doc {
                 start = *stmts.get(1)?;
             }
-        } else if !matches!(body.kind(), "block" | "statement_block") {
+        } else if !matches!(
+            body.kind(),
+            "block" | "statement_block" | "compound_statement"
+        ) {
             return None; // expression-bodied arrow function
         }
         let b = Body {
@@ -470,8 +516,12 @@ impl Extractor<'_> {
     fn doc_start<'t>(&self, node: Node<'t>) -> Node<'t> {
         let mut first = node;
         while let Some(prev) = first.prev_sibling() {
-            let adjacent = prev.end_position().row + 1 >= first.start_position().row;
-            if !(adjacent && self.lang.is_doc_node(prev.kind())) {
+            // Rust line comments include their newline, so they end at column 0 of the next row.
+            let end = prev.end_position();
+            let last_row = end.row - usize::from(end.column == 0);
+            let adjacent = last_row + 1 >= first.start_position().row;
+            let inner = self.text(prev).starts_with("//!") || self.text(prev).starts_with("/*!");
+            if !adjacent || inner || !self.lang.is_doc_node(prev.kind()) {
                 break;
             }
             first = prev;
@@ -511,6 +561,8 @@ fn collect_idents(root: Node, src: &[u8], lang: Lang, name_sites: &HashSet<usize
         let node = cursor.node();
         if node.child_count() == 0
             && kinds.contains(&node.kind())
+            // PHP variables (`$user`) are not references to a symbol called `user`.
+            && !(lang == Lang::Php && node.parent().is_some_and(|p| p.kind() == "variable_name"))
             && let Ok(name) = node.utf8_text(src)
         {
             let pos = node.start_position();
@@ -564,6 +616,16 @@ mod tests {
         assert_eq!(f.symbols[1].kind, SymbolKind::Method);
         assert_eq!(f.symbols[1].signature, "pub fn new() -> Self");
         assert!(f.symbols[1].body.is_some());
+    }
+
+    #[test]
+    fn docs_stop_at_blank_lines_and_module_docs() {
+        let f = parse(
+            Lang::Rust,
+            "//! Module.\n\n/// A.\nfn a() {}\n// stray\n\nfn b() {}\n//! inner\nfn c() {}\n",
+        );
+        let starts: Vec<_> = f.symbols.iter().map(|s| s.start_line).collect();
+        assert_eq!(starts, [3, 7, 9]);
     }
 
     #[test]

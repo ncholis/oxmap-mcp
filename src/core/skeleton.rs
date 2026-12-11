@@ -5,6 +5,7 @@ use serde::Serialize;
 use super::budget::estimate_tokens;
 use super::language::Lang;
 use super::parser::{Body, ParsedFile};
+use super::sfc;
 
 /// A collapsed view of one file.
 #[derive(Debug, Clone, Serialize)]
@@ -24,6 +25,11 @@ pub struct Skeleton {
 pub fn skeletonize(file: &ParsedFile, display_path: &str) -> Skeleton {
     let src = file.source.as_str();
     let mut bodies: Vec<Body> = file.symbols.iter().filter_map(|s| s.body).collect();
+    let mut markup = Vec::new();
+    if matches!(file.lang, Lang::Svelte | Lang::Vue) {
+        markup = markup_blocks(src);
+        bodies.extend(&markup);
+    }
     bodies.sort_by_key(|b| b.start_byte);
 
     let mut rows: Vec<(usize, String)> = Vec::new();
@@ -36,7 +42,10 @@ pub fn skeletonize(file: &ParsedFile, display_path: &str) -> Skeleton {
         if body.start_byte < pos {
             continue; // nested inside a body already collapsed
         }
-        let placeholder = if body.indented {
+        let placeholder = if markup.contains(&body) {
+            let n = body.end_line - body.start_line + 1;
+            format!("<!-- ... {n} {} of markup -->", plural(n))
+        } else if body.indented {
             let n = body.end_line - body.start_line + 1;
             format!("# ... {n} {}", plural(n))
         } else {
@@ -85,6 +94,39 @@ pub fn skeletonize(file: &ParsedFile, display_path: &str) -> Skeleton {
         estimated_tokens_saved: original_tokens.saturating_sub(skeleton_tokens),
         text,
     }
+}
+
+/// Template and style regions of a component that are long enough to collapse.
+fn markup_blocks(src: &str) -> Vec<Body> {
+    let mut gaps = Vec::new();
+    let mut from = 0;
+    for r in sfc::scripts(src).ranges {
+        // Stop before `<script ...>` and resume after `</script>`.
+        let open = src[..r.start].to_ascii_lowercase().rfind("<script");
+        gaps.push(from..open.unwrap_or(r.start));
+        from = src[r.end..].find('>').map_or(src.len(), |i| r.end + i + 1);
+    }
+    gaps.push(from..src.len());
+
+    let line_of = |byte: usize| src[..byte].matches('\n').count() + 1;
+    gaps.into_iter()
+        .filter_map(|gap| {
+            let text = src.get(gap.clone())?;
+            let start = gap.start + (text.len() - text.trim_start().len());
+            let end = gap.start + text.trim_end().len();
+            if end <= start {
+                return None;
+            }
+            let (start_line, end_line) = (line_of(start), line_of(end));
+            (end_line - start_line >= 2).then_some(Body {
+                start_byte: start,
+                end_byte: end,
+                start_line,
+                end_line,
+                indented: false,
+            })
+        })
+        .collect()
 }
 
 /// Appends `text` to the current row, closing a row at each newline.

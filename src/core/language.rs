@@ -14,6 +14,10 @@ pub enum Lang {
     Tsx,
     Python,
     Go,
+    Php,
+    /// Single-file components: the `<script>` blocks are parsed as TypeScript or TSX.
+    Svelte,
+    Vue,
 }
 
 impl Lang {
@@ -26,6 +30,9 @@ impl Lang {
             "tsx" | "js" | "jsx" | "mjs" | "cjs" => Self::Tsx,
             "py" | "pyi" => Self::Python,
             "go" => Self::Go,
+            "php" => Self::Php,
+            "svelte" => Self::Svelte,
+            "vue" => Self::Vue,
             _ => return None,
         })
     }
@@ -35,7 +42,8 @@ impl Lang {
         match self {
             Self::Rust => tree_sitter_rust::LANGUAGE.into(),
             Self::TypeScript => tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into(),
-            Self::Tsx => tree_sitter_typescript::LANGUAGE_TSX.into(),
+            Self::Tsx | Self::Svelte | Self::Vue => tree_sitter_typescript::LANGUAGE_TSX.into(),
+            Self::Php => tree_sitter_php::LANGUAGE_PHP.into(),
             Self::Python => tree_sitter_python::LANGUAGE.into(),
             Self::Go => tree_sitter_go::LANGUAGE.into(),
         }
@@ -44,7 +52,7 @@ impl Lang {
     /// Separator used when printing `Parent<sep>member`.
     pub fn member_separator(self) -> &'static str {
         match self {
-            Self::Rust => "::",
+            Self::Rust | Self::Php => "::",
             _ => ".",
         }
     }
@@ -55,7 +63,8 @@ impl Lang {
             Self::Rust => &["identifier", "type_identifier", "field_identifier"],
             Self::Python => &["identifier"],
             Self::Go => &["identifier", "type_identifier", "field_identifier"],
-            Self::TypeScript | Self::Tsx => {
+            Self::Php => &["name"],
+            Self::TypeScript | Self::Tsx | Self::Svelte | Self::Vue => {
                 &["identifier", "type_identifier", "property_identifier"]
             }
         }
@@ -65,8 +74,10 @@ impl Lang {
     pub(crate) fn is_doc_node(self, kind: &str) -> bool {
         match self {
             Self::Rust => matches!(kind, "line_comment" | "block_comment" | "attribute_item"),
-            Self::TypeScript | Self::Tsx => matches!(kind, "comment" | "decorator"),
-            Self::Python | Self::Go => kind == "comment",
+            Self::TypeScript | Self::Tsx | Self::Svelte | Self::Vue => {
+                matches!(kind, "comment" | "decorator")
+            }
+            Self::Python | Self::Go | Self::Php => kind == "comment",
         }
     }
 }

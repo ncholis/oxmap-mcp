@@ -1,3 +1,5 @@
+mod init;
+
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Instant;
@@ -52,6 +54,15 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Tell agents to use oxmap: add instructions to CLAUDE.md in this directory.
+    Init {
+        /// Write the user-wide file instead of the one in this directory.
+        #[arg(long)]
+        global: bool,
+        /// Write AGENTS.md (Codex and others) instead of CLAUDE.md.
+        #[arg(long)]
+        agents: bool,
+    },
     /// Run the MCP server over stdio.
     Serve,
 }
@@ -71,6 +82,7 @@ fn main() -> ExitCode {
         | Command::Skeleton { json, .. }
         | Command::Symbol { json, .. }
         | Command::Refs { json, .. } => *json,
+        Command::Init { global, agents } => return run_init(*global, *agents),
         Command::Serve => {
             return match oxmap_mcp::mcp::serve_stdio() {
                 Ok(()) => ExitCode::SUCCESS,
@@ -107,6 +119,27 @@ fn main() -> ExitCode {
         }
         Err(e) => {
             eprintln!("oxmap-mcp: {e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn run_init(global: bool, agents: bool) -> ExitCode {
+    let written = init::target(global, agents).and_then(|p| Ok((init::write(&p)?, p)));
+    match written {
+        Ok((changed, path)) => {
+            let verb = if changed {
+                "wrote"
+            } else {
+                "already up to date:"
+            };
+            println!("{verb} {}", path.display());
+            println!("Next: register the server once, then start a new agent session.");
+            println!("  claude mcp add --scope user oxmap -- oxmap-mcp serve");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("oxmap-mcp: init failed: {e}");
             ExitCode::from(2)
         }
     }
@@ -175,7 +208,7 @@ fn run(command: Command) -> Result<Output, CoreError> {
                 json: to_json(&refs),
             }
         }
-        Command::Serve => unreachable!("handled in main"),
+        Command::Init { .. } | Command::Serve => unreachable!("handled in main"),
     })
 }
 
