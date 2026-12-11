@@ -1,0 +1,43 @@
+[package]
+name = "oxmap-mcp"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "AST repo maps, code skeletons, and symbol lookup for AI coding agents. Single-binary CLI and MCP stdio server built on tree-sitter and PageRank."
+license = "MIT"
+authors = ["ncholis"]
+repository = "https://github.com/ncholis/oxmap-mcp"
+documentation = "https://docs.rs/oxmap-mcp"
+readme = "README.md"
+keywords = ["mcp", "tree-sitter", "repo-map", "ai-agents", "pagerank"]
+categories = ["command-line-utilities", "development-tools"]
+exclude = ["assets/*", ".github/*"]
+
+[lib]
+name = "oxmap_mcp"
+path = "src/lib.rs"
+
+[[bin]]
+name = "oxmap-mcp"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+ignore = "0.4"
+petgraph = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tree-sitter = "0.25"
+tree-sitter-go = "0.25"
+tree-sitter-python = "0.25"
+tree-sitter-rust = "0.24"
+tree-sitter-typescript = "0.23"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="t d">
+  <title id="t">oxmap-mcp</title>
+  <desc id="d">AST repo maps, code skeletons, and symbol lookup in one Rust binary. The right side plots the dependency graph of oxmap-mcp's own source, nodes sized by PageRank.</desc>
+  <defs>
+    <pattern id="minor" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M20 0H0V20" fill="none" stroke="#1E2430" stroke-width="0.5"/>
+    </pattern>
+    <pattern id="major" width="100" height="100" patternUnits="userSpaceOnUse">
+      <rect width="100" height="100" fill="url(#minor)"/>
+      <path d="M100 0H0V100" fill="none" stroke="#1E2430" stroke-width="1"/>
+    </pattern>
+    <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L8 4L0 8z" fill="#5C6675"/>
+    </marker>
+    <marker id="arr-hot" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L8 4L0 8z" fill="#E3A008"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="360" fill="#0B0E14"/>
+  <rect x="580" y="20" width="600" height="320" fill="url(#major)"/>
+  <rect x="580.5" y="20.5" width="599" height="319" fill="none" stroke="#2A3242"/>
+
+  <!-- edge ticks: every 20px, labelled every 100px -->
+  <g stroke="#3A4354" stroke-width="1">
+    <path d="M600 20v4M620 20v4M640 20v4M660 20v4M700 20v4M720 20v4M740 20v4M760 20v4M800 20v4M820 20v4M840 20v4M860 20v4M900 20v4M920 20v4M940 20v4M960 20v4M1000 20v4M1020 20v4M1040 20v4M1060 20v4M1100 20v4M1120 20v4M1140 20v4M1160 20v4"/>
+    <path d="M680 20v8M780 20v8M880 20v8M980 20v8M1080 20v8"/>
+    <path d="M580 120h8M580 220h8M580 320h8M1172 120h8M1172 220h8"/>
+  </g>
+  <g font-family="'JetBrains Mono','SF Mono',Menlo,Consolas,monospace" font-size="9" fill="#5C6675">
+    <text x="684" y="36">A</text><text x="784" y="36">B</text><text x="884" y="36">C</text><text x="984" y="36">D</text><text x="1084" y="36">E</text>
+    <text x="592" y="124">1</text><text x="592" y="224">2</text><text x="592" y="324">3</text>
+  </g>
+
+  <!-- registration marks -->
+  <g stroke="#E6EDF3" stroke-width="1" opacity="0.5">
+    <path d="M40 40h16M48 32v16"/>
+    <path d="M40 320h16M48 312v16"/>
+  </g>
+
+  <!-- left: identity -->
+  <g font-family="'JetBrains Mono','SF Mono',Menlo,Consolas,monospace">
+    <text x="64" y="158" font-size="64" font-weight="700" fill="#E6EDF3" letter-spacing="-2">oxmap<tspan fill="#F74C00">-</tspan>mcp</text>
+  </g>
+  <text x="66" y="200" font-family="'Inter Tight','Helvetica Neue',Helvetica,Arial,sans-serif" font-size="17" fill="#E6EDF3" opacity="0.82">AST repo maps, code skeletons, and symbol lookup</text>
+  <text x="66" y="223" font-family="'Inter Tight','Helvetica Neue',Helvetica,Arial,sans-serif" font-size="17" fill="#E6EDF3" opacity="0.82">in one Rust binary.</text>
+  <g font-family="'JetBrains Mono','SF Mono',Menlo,Consolas,monospace" font-size="13">
+    <rect x="64" y="252" width="392" height="30" fill="none" stroke="#2A3242"/>
+    <text x="78" y="272" fill="#F74C00">$</text>
+    <text x="94" y="272" fill="#E6EDF3">oxmap-mcp map . --max-tokens 2000</text>
+  </g>
+
+  <!-- right: dependency graph of this repository, A -> B when A uses a symbol defined in B -->
+  <g fill="none" stroke="#5C6675" stroke-width="1.2" marker-end="url(#arr)">
+    <path d="M652 82L712 112"/>
+    <path d="M640 92L652 232"/>
+    <path d="M670 238L708 134"/>
+    <path d="M738 132L858 180"/>
+    <path d="M728 136L790 288"/>
+    <path d="M736 116L948 68"/>
+    <path d="M736 128L988 270"/>
+    <path d="M736 120L1088 222"/>
+    <path d="M960 72L994 266"/>
+    <path d="M1100 220L1066 128"/>
+    <path d="M900 182L1044 116"/>
+  </g>
+  <g fill="none" stroke="#E3A008" stroke-width="1.4" marker-end="url(#arr-hot)">
+    <path d="M808 296L862 206"/>
+    <path d="M950 74L896 172"/>
+    <path d="M988 276L904 200"/>
+  </g>
+
+  <!-- rank contours around the top node -->
+  <g fill="none" stroke="#F74C00">
+    <circle cx="880" cy="190" r="36" stroke-dasharray="2 4" opacity="0.6"/>
+    <circle cx="880" cy="190" r="54" stroke-dasharray="2 6" opacity="0.35"/>
+    <circle cx="880" cy="190" r="74" stroke-dasharray="1 8" opacity="0.2"/>
+  </g>
+
+  <!-- nodes: radius tracks PageRank -->
+  <g stroke="#E6EDF3" stroke-width="1.4" fill="#0B0E14">
+    <circle cx="1060" cy="110" r="15"/>
+    <circle cx="722" cy="122" r="14"/>
+    <circle cx="660" cy="248" r="13"/>
+    <circle cx="1000" cy="282" r="12"/>
+    <circle cx="800" cy="304" r="10"/>
+    <circle cx="956" cy="62" r="10"/>
+    <circle cx="1104" cy="230" r="9"/>
+    <circle cx="642" cy="76" r="8"/>
+  </g>
+  <circle cx="880" cy="190" r="22" fill="#F74C00"/>
+  <circle cx="880" cy="190" r="5" fill="#0B0E14"/>
+
+  <g font-family="'JetBrains Mono','SF Mono',Menlo,Consolas,monospace" font-size="11" fill="#E6EDF3">
+    <text x="880" y="234" text-anchor="middle">parser.rs</text>
+    <text x="880" y="248" text-anchor="middle" fill="#F74C00">.274</text>
+    <text x="1082" y="98">language.rs</text>
+    <text x="1082" y="112" fill="#E3A008">.153</text>
+    <text x="744" y="90">mod.rs</text>
+    <text x="744" y="104" fill="#E3A008">.131</text>
+    <text x="608" y="282">server.rs</text>
+    <text x="608" y="296" fill="#8A94A6">.124</text>
+    <text x="1020" y="300">budget.rs</text>
+    <text x="1020" y="314" fill="#8A94A6">.107</text>
+    <text x="818" y="324">graph.rs</text>
+    <text x="974" y="52">skeleton.rs</text>
+    <text x="1118" y="258">walker.rs</text>
+    <text x="604" y="62">main.rs</text>
+  </g>
+  <text x="1170" y="333" text-anchor="end" font-family="'JetBrains Mono','SF Mono',Menlo,Consolas,monospace" font-size="9" fill="#5C6675">rank = PageRank, d 0.85, 20 iterations, measured on this repository</text>
+</svg>

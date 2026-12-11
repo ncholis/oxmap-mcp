@@ -1,0 +1,10 @@
+# Smithery configuration for a local stdio server.
+# Requires `oxmap-mcp` on PATH: `cargo install oxmap-mcp` or a release binary.
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties: {}
+  commandFunction: |-
+    (config) => ({ command: 'oxmap-mcp', args: ['serve'] })
+  exampleConfig: {}
