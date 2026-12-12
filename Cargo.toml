@@ -1,6 +1,6 @@
 [package]
 name = "oxmap-mcp"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.85"
 description = "AST repo maps, code skeletons, and symbol lookup for AI coding agents. Single-binary CLI and MCP stdio server built on tree-sitter and PageRank."

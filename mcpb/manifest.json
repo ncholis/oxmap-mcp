@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "oxmap-mcp",
   "display_name": "oxmap",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "AST repo maps, code skeletons, and symbol lookup in one Rust binary.",
   "long_description": "Parses a repository with tree-sitter, ranks files by PageRank over the symbol reference graph, and returns maps, skeletons and single symbols sized to a token budget. Supports Rust, TypeScript, JavaScript, Python, Go, PHP, Svelte and Vue. Nothing is written to the repository. Pass absolute paths: Claude Desktop does not start the server inside your project.",
   "author": { "name": "ncholis", "url": "https://github.com/ncholis" },
