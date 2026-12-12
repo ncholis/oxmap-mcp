@@ -113,7 +113,7 @@ args = ["serve"]
 ## Check that it works
 
 1. Start a new agent session. A session that was already open does not see the new server.
-2. Check the connection. Claude Code: `claude mcp list` should show `oxmap` as connected. Cursor: Settings > MCP should list `oxmap` with 4 tools.
+2. Check the connection. Claude Code: `claude mcp list` should show `oxmap` as connected. Cursor: Settings > MCP should list `oxmap` with 5 tools.
 3. Send this prompt:
 
    > Use oxmap get_repo_map on this project.
@@ -160,6 +160,7 @@ Get-ChildItem "$HOME\.claude\projects" -Recurse -Filter *.jsonl | Where-Object L
 | `get_file_skeleton` | `file_path` | The file with imports, docs, types and signatures kept, bodies collapsed to `{ /* ... N lines */ }` or `# ... N lines`, original line numbers, and a token-savings header. |
 | `read_symbol` | `file_path`, `symbol_name` | One definition with its doc comments and attributes. Accepts `name`, `Type::method` or `Class.method`; every match is returned when a name is ambiguous. |
 | `find_references` | `symbol_name`, `path?` | Every identifier with that name from the syntax tree, as `file:line:col  def\|ref  source line`. Comments and strings never match. |
+| `get_changes` | `path?`, `base?` (default `HEAD`), `max_tokens?` | Definitions added, changed or removed since `base`, untracked files included, with the places that use the changed and removed ones (matched by name). Needs `git` on `PATH`. |
 
 Bad arguments come back as JSON-RPC errors (`-32602`). A missing file, unknown symbol or empty result comes back as a normal tool result with `isError: true`, so the agent can read the message and retry.
 
@@ -173,6 +174,7 @@ After [MCP setup](#mcp-setup), ask in plain language. The agent picks the tool.
 | "What is in `src/mcp/server.rs`?" | `get_file_skeleton` |
 | "Show me `RepoGraph::rank`." | `read_symbol` |
 | "What breaks if I change `estimate_tokens`?" | `get_repo_map`, `find_references`, `read_symbol` |
+| "What did my edits touch?" | `get_changes` |
 
 If the agent reads whole files anyway, say "use oxmap" or run [`oxmap-mcp init`](#use-it-every-time).
 
@@ -241,6 +243,7 @@ oxmap-mcp map [PATH] [--max-tokens 2000] [--focus <FILE>...] [--json]
 oxmap-mcp skeleton <FILE> [--json]
 oxmap-mcp symbol <FILE> <SYMBOL> [--json]
 oxmap-mcp refs [PATH] <SYMBOL> [--json]
+oxmap-mcp changes [PATH] [--base HEAD] [--max-tokens 2000] [--json]
 oxmap-mcp init [--global] [--agents]
 oxmap-mcp serve
 ```

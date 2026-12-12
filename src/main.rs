@@ -54,6 +54,20 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// List symbols that differ from a git ref, and who uses them.
+    Changes {
+        /// Repository root.
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        /// Git ref to compare the working tree against.
+        #[arg(long, default_value = "HEAD")]
+        base: String,
+        /// Upper bound on output size, in estimated tokens.
+        #[arg(long, default_value_t = 2000, value_parser = clap::value_parser!(u64).range(64..))]
+        max_tokens: u64,
+        #[arg(long)]
+        json: bool,
+    },
     /// Tell agents to use oxmap: add instructions to CLAUDE.md in this directory.
     Init {
         /// Write the user-wide file instead of the one in this directory.
@@ -81,7 +95,8 @@ fn main() -> ExitCode {
         Command::Map { json, .. }
         | Command::Skeleton { json, .. }
         | Command::Symbol { json, .. }
-        | Command::Refs { json, .. } => *json,
+        | Command::Refs { json, .. }
+        | Command::Changes { json, .. } => *json,
         Command::Init { global, agents } => return run_init(*global, *agents),
         Command::Serve => {
             return match oxmap_mcp::mcp::serve_stdio() {
@@ -206,6 +221,20 @@ fn run(command: Command) -> Result<Output, CoreError> {
                 empty: refs.is_empty(),
                 text: format_refs(&refs),
                 json: to_json(&refs),
+            }
+        }
+        Command::Changes {
+            path,
+            base,
+            max_tokens,
+            ..
+        } => {
+            let c = core::changes(&path, &base, max_tokens as usize, None)?;
+            Output {
+                note: String::new(),
+                empty: c.files.is_empty() && c.unparsed.is_empty(),
+                text: c.text.clone(),
+                json: to_json(&c),
             }
         }
         Command::Init { .. } | Command::Serve => unreachable!("handled in main"),

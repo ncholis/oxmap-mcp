@@ -99,6 +99,7 @@ impl Server {
             "get_file_skeleton" => self.file_skeleton(args)?,
             "read_symbol" => self.read_symbol(args)?,
             "find_references" => self.find_references(args)?,
+            "get_changes" => self.changes(args)?,
             _ => return Err(format!("unknown tool: {name}")),
         };
         let (text, is_error) = match outcome {
@@ -118,13 +119,7 @@ impl Server {
 
     fn repo_map(&self, args: &Value) -> Result<Result<String, String>, String> {
         let root = opt_path(args, "path")?;
-        let max_tokens = match args.get("max_tokens") {
-            None | Some(Value::Null) => 2000,
-            Some(v) => v
-                .as_u64()
-                .filter(|&n| n >= 64)
-                .ok_or("max_tokens must be an integer >= 64")? as usize,
-        };
+        let max_tokens = opt_max_tokens(args)?;
         let focus = match args.get("focus_files") {
             None | Some(Value::Null) => Vec::new(),
             Some(Value::Array(items)) => items
@@ -155,6 +150,18 @@ impl Server {
                 Err(e) => Err(e.to_string()),
             },
         )
+    }
+
+    fn changes(&self, args: &Value) -> Result<Result<String, String>, String> {
+        let root = opt_path(args, "path")?;
+        let base = match args.get("base") {
+            None | Some(Value::Null) => "HEAD",
+            Some(_) => req_str(args, "base")?,
+        };
+        let max_tokens = opt_max_tokens(args)?;
+        Ok(core::changes(&root, base, max_tokens, Some(&self.cache))
+            .map(|c| c.text)
+            .map_err(|e| e.to_string()))
     }
 
     fn file_skeleton(&self, args: &Value) -> Result<Result<String, String>, String> {
@@ -240,7 +247,7 @@ fn initialize(params: &Value) -> Value {
     })
 }
 
-/// JSON Schemas for the four tools.
+/// JSON Schemas for the five tools.
 pub fn tool_definitions() -> Value {
     json!([
         {
@@ -301,6 +308,21 @@ pub fn tool_definitions() -> Value {
                 "additionalProperties": false
             },
             "annotations": { "readOnlyHint": true, "openWorldHint": false }
+        },
+        {
+            "name": "get_changes",
+            "title": "Changed symbols",
+            "description": "Functions, methods and types that differ between a git ref and the working tree (untracked files included), each marked added, changed or removed, with the places that use the changed and removed ones. Call it after editing, or before reviewing a diff. Needs git. Users are matched by name.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "path": { "type": "string", "description": "Repository root or subdirectory. Defaults to the server's working directory." },
+                    "base": { "type": "string", "default": "HEAD", "description": "Git ref to compare against, for example `main`." },
+                    "max_tokens": { "type": "integer", "minimum": 64, "default": 2000, "description": "Upper bound on the size of the report." }
+                },
+                "additionalProperties": false
+            },
+            "annotations": { "readOnlyHint": true, "openWorldHint": false }
         }
     ])
 }
@@ -310,6 +332,17 @@ fn req_str<'a>(args: &'a Value, key: &str) -> Result<&'a str, String> {
         .and_then(Value::as_str)
         .filter(|s| !s.trim().is_empty())
         .ok_or_else(|| format!("`{key}` is required and must be a non-empty string"))
+}
+
+fn opt_max_tokens(args: &Value) -> Result<usize, String> {
+    match args.get("max_tokens") {
+        None | Some(Value::Null) => Ok(2000),
+        Some(v) => v
+            .as_u64()
+            .filter(|&n| n >= 64)
+            .map(|n| n as usize)
+            .ok_or_else(|| "max_tokens must be an integer >= 64".to_string()),
+    }
 }
 
 fn opt_path(args: &Value, key: &str) -> Result<PathBuf, String> {
@@ -357,7 +390,7 @@ mod tests {
         ));
         assert_eq!(replies.len(), 4);
         assert_eq!(replies[0]["result"]["protocolVersion"], "2025-06-18");
-        assert_eq!(replies[1]["result"]["tools"].as_array().unwrap().len(), 4);
+        assert_eq!(replies[1]["result"]["tools"].as_array().unwrap().len(), 5);
         assert_eq!(replies[2]["error"]["code"], METHOD_NOT_FOUND);
         assert_eq!(replies[3]["error"]["code"], PARSE_ERROR);
     }

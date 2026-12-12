@@ -3,6 +3,7 @@
 //! Nothing here touches the CLI or MCP layers, and nothing is written to disk.
 
 pub mod budget;
+pub mod changes;
 pub mod graph;
 pub mod language;
 pub mod parser;
@@ -15,6 +16,7 @@ use std::path::{Component, Path, PathBuf};
 use serde::Serialize;
 
 pub use budget::estimate_tokens;
+pub use changes::{ChangeKind, Changes, FileChange, SymbolChange, changes};
 pub use graph::RepoGraph;
 pub use language::Lang;
 pub use parser::{Ident, ParseCache, ParsedFile, Symbol, SymbolKind, parse_file};
@@ -34,6 +36,8 @@ pub enum CoreError {
     },
     #[error("failed to parse {0}")]
     Parse(PathBuf),
+    #[error("git: {0}")]
+    Git(String),
 }
 
 /// Symbols listed per file in a repo map before the budget is even considered.

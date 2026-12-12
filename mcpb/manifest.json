@@ -25,6 +25,7 @@
   "tools": [
     { "name": "get_repo_map", "description": "Files ranked by PageRank with their key definitions, cut to a token budget." },
     { "name": "get_file_skeleton", "description": "One file with signatures and docs kept and bodies collapsed." },
+    { "name": "get_changes", "description": "Symbols changed since a git ref, and who uses them." },
     { "name": "read_symbol", "description": "Source of one function, method or type with its doc comments." },
     { "name": "find_references", "description": "Definition and reference sites of an identifier across the repository." }
   ],

@@ -12,6 +12,7 @@ const RULES: &str = "## Reading code with oxmap
 - Call `get_file_skeleton` before reading any file over ~150 lines.
 - Use `read_symbol` to pull one function or type; read the full file only to edit it.
 - Use `find_references` before renaming or changing a signature.
+- After editing, call `get_changes` to see which symbols changed and who uses them.
 - For file types oxmap does not parse, read the files as usual.";
 
 /// The instruction file to write: in the current directory, or the user-wide one.

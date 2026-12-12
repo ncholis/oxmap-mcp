@@ -40,3 +40,11 @@ Call before renaming, changing a signature, or deleting a definition.
 ## When to read the whole file
 
 Read the full file only when you are about to edit it, or when the skeleton and symbols leave a real question open. Say which question that is before you read.
+
+## 5. After editing: `get_changes`
+
+Call once your edits are in, and before reviewing someone else's diff.
+
+- Lists definitions added, changed or removed since `base` (default `HEAD`), untracked files included.
+- `signature` on a changed line means callers may break: check every `used by` site.
+- Edits outside any definition show as `changes outside symbols`; read that file's diff.
