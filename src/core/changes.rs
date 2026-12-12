@@ -33,6 +33,8 @@ pub struct SymbolChange {
     pub end_line: usize,
     /// `path:line` of identifiers with this name, for changed and removed symbols.
     pub used_by: Vec<String>,
+    /// Another definition has this name, so some of `used_by` may mean that one.
+    pub ambiguous: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -54,7 +56,8 @@ pub struct Changes {
 /// Symbols under `root` that differ between `base` and the working tree,
 /// including untracked files. Needs `git` on `PATH`.
 ///
-/// "Used by" is matched by name, like [`super::find_references`].
+/// "Used by" is matched by name within the same language (TypeScript, JavaScript,
+/// Svelte and Vue count as one).
 pub fn changes(
     root: &Path,
     base: &str,
@@ -195,6 +198,7 @@ fn diff_symbols(old: Option<&ParsedFile>, new: Option<&ParsedFile>) -> Vec<Symbo
         start_line: s.start_line,
         end_line: s.end_line,
         used_by: Vec::new(),
+        ambiguous: false,
     };
 
     let mut before = group(old);
@@ -239,9 +243,19 @@ fn add_uses(
     }
     let repo: Vec<Arc<ParsedFile>> = super::load(root, cache)?;
     for file in files {
+        let lang = Lang::from_path(Path::new(&file.path));
+        let same = |f: &&Arc<ParsedFile>| lang.is_some_and(|l| family(f.lang) == family(l));
         for sym in file.symbols.iter_mut().filter(|s| touched(s)) {
             let name = sym.name.rsplit(['.', ':']).next().unwrap_or(&sym.name);
-            for f in &repo {
+            // A changed symbol is still one of the definitions; a removed one is not.
+            let others = repo
+                .iter()
+                .filter(same)
+                .flat_map(|f| &f.symbols)
+                .filter(|s| s.name == name)
+                .count();
+            sym.ambiguous = others > usize::from(sym.change == ChangeKind::Changed);
+            for f in repo.iter().filter(same) {
                 let path = slash(&rel_path(root, &f.path));
                 for id in f.idents.iter().filter(|i| i.name == name) {
                     // Skip definitions and the symbol's own body (recursion).
@@ -257,6 +271,14 @@ fn add_uses(
         }
     }
     Ok(())
+}
+
+/// Languages that can call each other share a family.
+fn family(lang: Lang) -> Lang {
+    match lang {
+        Lang::Tsx | Lang::Svelte | Lang::Vue => Lang::TypeScript,
+        other => other,
+    }
 }
 
 fn render(base: &str, files: &[FileChange], unparsed: &[String], max_tokens: usize) -> String {
@@ -292,7 +314,12 @@ fn render(base: &str, files: &[FileChange], unparsed: &[String], max_tokens: usi
                 } else {
                     String::new()
                 };
-                lines.push(format!("           used by: {shown}{more}"));
+                let note = if s.ambiguous {
+                    " (name defined elsewhere too)"
+                } else {
+                    ""
+                };
+                lines.push(format!("           used by{note}: {shown}{more}"));
             }
         }
     }

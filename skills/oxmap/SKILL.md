@@ -47,4 +47,5 @@ Call once your edits are in, and before reviewing someone else's diff.
 
 - Lists definitions added, changed or removed since `base` (default `HEAD`), untracked files included.
 - `signature` on a changed line means callers may break: check every `used by` site.
+- `used by` matches by name. `(name defined elsewhere too)` means confirm each site really means this definition.
 - Edits outside any definition show as `changes outside symbols`; read that file's diff.

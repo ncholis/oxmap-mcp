@@ -160,7 +160,7 @@ Get-ChildItem "$HOME\.claude\projects" -Recurse -Filter *.jsonl | Where-Object L
 | `get_file_skeleton` | `file_path` | The file with imports, docs, types and signatures kept, bodies collapsed to `{ /* ... N lines */ }` or `# ... N lines`, original line numbers, and a token-savings header. |
 | `read_symbol` | `file_path`, `symbol_name` | One definition with its doc comments and attributes. Accepts `name`, `Type::method` or `Class.method`; every match is returned when a name is ambiguous. |
 | `find_references` | `symbol_name`, `path?` | Every identifier with that name from the syntax tree, as `file:line:col  def\|ref  source line`. Comments and strings never match. |
-| `get_changes` | `path?`, `base?` (default `HEAD`), `max_tokens?` | Definitions added, changed or removed since `base`, untracked files included, with the places that use the changed and removed ones (matched by name). Needs `git` on `PATH`. |
+| `get_changes` | `path?`, `base?` (default `HEAD`), `max_tokens?` | Definitions added, changed or removed since `base`, untracked files included, with the places that use the changed and removed ones (matched by name within one language, and flagged when the name has another definition). Needs `git` on `PATH`. |
 
 Bad arguments come back as JSON-RPC errors (`-32602`). A missing file, unknown symbol or empty result comes back as a normal tool result with `isError: true`, so the agent can read the message and retry.
 

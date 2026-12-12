@@ -173,3 +173,54 @@ fn rejects_bad_base() {
     assert!(!d.join("pwned").exists());
     assert!(core::changes(d, "no-such-ref", 2000, None).is_err());
 }
+
+#[test]
+fn used_by_stays_in_one_language_and_flags_shared_names() {
+    let dir = repo();
+    let d = dir.path();
+    write(d, "tools/x.py", "def run(s):\n    s.get()\n");
+    write(
+        d,
+        "src/store.rs",
+        &STORE.replace("        1\n", "        2\n"),
+    );
+
+    let c = core::changes(d, "HEAD", 2000, None).unwrap();
+    let get = &c.files[0].symbols[0];
+    assert_eq!(
+        get.used_by,
+        ["src/use.rs:2"],
+        "the Python call is not a user"
+    );
+    assert!(!get.ambiguous);
+
+    write(d, "src/other.rs", "pub fn get() {}\n");
+    let c = core::changes(d, "HEAD", 2000, None).unwrap();
+    let get = &c.files[1].symbols[0];
+    assert!(get.ambiguous);
+    assert!(
+        c.text
+            .contains("used by (name defined elsewhere too): src/use.rs:2")
+    );
+}
+
+#[test]
+fn deleted_and_renamed_files() {
+    let dir = repo();
+    let d = dir.path();
+    git(d, &["mv", "src/store.rs", "src/kept.rs"]);
+    fs::remove_file(d.join("web/a.ts")).unwrap();
+
+    let c = core::changes(d, "HEAD", 2000, None).unwrap();
+    let rows = rows(&c);
+    for row in [
+        "src/kept.rs Store::get Added",
+        "src/store.rs Store::get Removed",
+        "web/a.ts A.f Removed",
+    ] {
+        assert!(rows.iter().any(|r| r == row), "{row} missing in {rows:?}");
+    }
+    // The name still exists in the renamed file.
+    let old = c.files.iter().find(|f| f.path == "src/store.rs").unwrap();
+    assert!(old.symbols.iter().all(|s| s.name == "Store" || s.ambiguous));
+}
