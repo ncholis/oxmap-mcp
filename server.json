@@ -8,16 +8,16 @@
     "source": "github"
   },
   "websiteUrl": "https://github.com/ncholis/oxmap-mcp",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/ncholis/oxmap-mcp/releases/download/v0.1.1/oxmap-mcp.mcpb",
-      "version": "0.1.1",
+      "identifier": "https://github.com/ncholis/oxmap-mcp/releases/download/v0.2.0/oxmap-mcp.mcpb",
+      "version": "0.2.0",
       "transport": {
         "type": "stdio"
       },
-      "fileSha256": "eea55821073b1b1d8f0958d6e951dc5c8151226ddca66f1915975c8e7d2c2839"
+      "fileSha256": "388c9285a67444abb29c14bf581979ddec3272b861811a1f1a5e7bdcac03037d"
     }
   ]
 }
