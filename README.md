@@ -4,6 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-E3A008?style=flat)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/ncholis/oxmap-mcp/ci.yml?branch=main&style=flat&label=CI)](https://github.com/ncholis/oxmap-mcp/actions/workflows/ci.yml)
 [![MCP stdio](https://img.shields.io/badge/MCP-stdio-1E2430?style=flat)](https://modelcontextprotocol.io)
+[![Listed on Rustyard](https://rustyard.store/badge.svg)](https://rustyard.store/apps/oxmap-mcp/)
 
 oxmap-mcp parses a repository with tree-sitter, ranks files by PageRank over the symbol reference graph, and returns maps, skeletons and single symbols sized to a token budget. Coding agents call it over MCP to find the right code before they read whole files.
 
