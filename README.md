@@ -371,3 +371,13 @@ cargo test
 ## License
 
 MIT © 2026 ncholis. See [LICENSE](LICENSE).
+
+## Community
+
+[Contribute](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md)
+
+[Support](SUPPORT.md) · [Ko-fi](https://ko-fi.com/ncholis) · [Saweria](https://saweria.co/ncholis)
+
+## Trademarks and forks
+
+[Branding and independent builds](TRADEMARK.md)
