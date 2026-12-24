@@ -4,15 +4,15 @@
   "title": "oxmap",
   "description": "AST repo maps, code skeletons, and symbol lookup in one Rust binary.",
   "repository": {
-    "url": "https://github.com/ncholis/oxmap-mcp",
+    "url": "https://github.com/oxcorp-id/oxmap-mcp",
     "source": "github"
   },
-  "websiteUrl": "https://github.com/ncholis/oxmap-mcp",
+  "websiteUrl": "https://github.com/oxcorp-id/oxmap-mcp",
   "version": "0.2.0",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/ncholis/oxmap-mcp/releases/download/v0.2.0/oxmap-mcp.mcpb",
+      "identifier": "https://github.com/oxcorp-id/oxmap-mcp/releases/download/v0.2.0/oxmap-mcp.mcpb",
       "version": "0.2.0",
       "transport": {
         "type": "stdio"

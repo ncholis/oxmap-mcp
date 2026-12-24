@@ -2,7 +2,7 @@
 
 [![Rust 2024](https://img.shields.io/badge/rust-2024_edition-F74C00?style=flat&logo=rust&logoColor=white)](https://doc.rust-lang.org/edition-guide/rust-2024/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-E3A008?style=flat)](LICENSE)
-[![CI](https://img.shields.io/github/actions/workflow/status/ncholis/oxmap-mcp/ci.yml?branch=main&style=flat&label=CI)](https://github.com/ncholis/oxmap-mcp/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/oxcorp-id/oxmap-mcp/ci.yml?branch=main&style=flat&label=CI)](https://github.com/oxcorp-id/oxmap-mcp/actions/workflows/ci.yml)
 [![MCP stdio](https://img.shields.io/badge/MCP-stdio-1E2430?style=flat)](https://modelcontextprotocol.io)
 
 oxmap-mcp parses a repository with tree-sitter, ranks files by PageRank over the symbol reference graph, and returns maps, skeletons and single symbols sized to a token budget. Coding agents call it over MCP to find the right code before they read whole files.
@@ -60,12 +60,12 @@ From crates.io:
 cargo install oxmap-mcp
 ```
 
-Prebuilt binaries for Linux x86_64, Windows x86_64 and macOS arm64, plus a `oxmap-mcp.mcpb` bundle for Claude Desktop, are attached to each [GitHub release](https://github.com/ncholis/oxmap-mcp/releases).
+Prebuilt binaries for Linux x86_64, Windows x86_64 and macOS arm64, plus a `oxmap-mcp.mcpb` bundle for Claude Desktop, are attached to each [GitHub release](https://github.com/oxcorp-id/oxmap-mcp/releases).
 
 From source:
 
 ```sh
-git clone https://github.com/ncholis/oxmap-mcp
+git clone https://github.com/oxcorp-id/oxmap-mcp
 cd oxmap-mcp
 cargo install --path .
 ```
